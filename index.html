@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Spanish Phrase Bank</title>
+  <style>
+    :root {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+      color: #222;
+      background: #f6f4ef;
+    }
+    body { margin: 0; }
+    header {
+      padding: 1.25rem;
+      background: #fff;
+      border-bottom: 1px solid #ddd;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    main { max-width: 1000px; margin: auto; padding: 1rem; }
+    h1, h2 { margin-top: 0; }
+    .grid { display: grid; gap: 1rem; }
+    .two { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .panel {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      padding: 1rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,.04);
+    }
+    label { display: block; font-weight: 650; margin-top: .75rem; }
+    input, textarea, select, button {
+      box-sizing: border-box;
+      width: 100%;
+      margin-top: .3rem;
+      padding: .7rem;
+      border: 1px solid #bbb;
+      border-radius: 8px;
+      font: inherit;
+    }
+    textarea { min-height: 78px; resize: vertical; }
+    button { cursor: pointer; background: #222; color: #fff; border: none; }
+    button.secondary { background: #eee; color: #222; }
+    button.danger { background: #8a1f1f; }
+    .button-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: .5rem;
+      margin-top: .8rem;
+    }
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: .5rem;
+      align-items: end;
+    }
+    .cards { display: grid; gap: .8rem; margin-top: 1rem; }
+    .card {
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: .9rem;
+      background: #fff;
+    }
+    .spanish { font-size: 1.2rem; font-weight: 750; }
+    .english { margin-top: .15rem; }
+    .meta { color: #666; font-size: .9rem; margin-top: .5rem; }
+    .tag {
+      display: inline-block;
+      background: #eee;
+      border-radius: 999px;
+      padding: .15rem .5rem;
+      margin: .15rem .25rem .15rem 0;
+      font-size: .8rem;
+    }
+    .hidden { display: none; }
+    .quiz-card {
+      min-height: 210px;
+      display: grid;
+      place-content: center;
+      text-align: center;
+      cursor: pointer;
+      border: 2px dashed #aaa;
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+    .small { font-size: .9rem; color: #666; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>My Spanish Phrase Bank</h1>
+  <div class="small">Store phrases, meanings, grammar patterns and examples. Your data stays in this browser unless you export it.</div>
+</header>
+
+<main class="grid">
+  <section class="panel">
+    <h2>Add or edit a card</h2>
+    <form id="cardForm">
+      <input type="hidden" id="cardId" />
+
+      <div class="grid two">
+        <div>
+          <label for="spanish">Spanish phrase</label>
+          <input id="spanish" required placeholder="Llevo dos años aprendiendo español." />
+        </div>
+        <div>
+          <label for="english">Natural English meaning</label>
+          <input id="english" required placeholder="I have been learning Spanish for two years." />
+        </div>
+      </div>
+
+      <label for="literal">Literal meaning</label>
+      <input id="literal" placeholder="I carry two years learning Spanish." />
+
+      <label for="rule">Underlying rule or structure</label>
+      <textarea id="rule" placeholder="llevar + period of time + gerund = to have been doing something for a period of time"></textarea>
+
+      <div class="grid two">
+        <div>
+          <label for="example">Another example</label>
+          <input id="example" placeholder="Llevamos una hora esperando." />
+        </div>
+        <div>
+          <label for="tags">Tags, separated by commas</label>
+          <input id="tags" placeholder="llevar, gerund, time, conversation" />
+        </div>
+      </div>
+
+      <label for="notes">Personal memory note or context</label>
+      <textarea id="notes" placeholder="Useful when explaining how long I have been learning Spanish."></textarea>
+
+      <div class="button-row">
+        <button type="submit">Save card</button>
+        <button type="button" class="secondary" id="clearForm">Clear form</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <div>
+        <label for="search">Search cards</label>
+        <input id="search" placeholder="Search phrase, rule, tag or meaning" />
+      </div>
+      <div>
+        <button id="quizMode" type="button">Quiz mode</button>
+      </div>
+    </div>
+    <div id="cardList" class="cards"></div>
+  </section>
+
+  <section id="quizSection" class="panel hidden">
+    <h2>Quiz</h2>
+    <div id="quizCard" class="quiz-card"></div>
+    <div class="button-row">
+      <button type="button" class="secondary" id="showAnswer">Show answer</button>
+      <button type="button" id="nextCard">Next card</button>
+      <button type="button" class="secondary" id="exitQuiz">Exit quiz</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Back up or move your cards</h2>
+    <div class="button-row">
+      <button type="button" id="exportData">Export JSON</button>
+      <label style="margin:0">
+        <span class="hidden">Import JSON</span>
+        <input type="file" id="importData" accept=".json,application/json" />
+      </label>
+      <button type="button" class="danger" id="deleteAll">Delete all cards</button>
+    </div>
+    <p class="small">GitHub Pages hosts the app, but it does not provide a database. Cards are saved in your browser using localStorage. Export a JSON backup regularly.</p>
+  </section>
+</main>
+
+<script>
+  const STORAGE_KEY = "spanishPhraseBankCardsV1";
+  let cards = loadCards();
+  let quizIndex = 0;
+  let answerVisible = false;
+
+  const el = id => document.getElementById(id);
+
+  function loadCards() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveCards() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(cards));
+    renderCards();
+  }
+
+  function normaliseTags(value) {
+    return value.split(",").map(t => t.trim()).filter(Boolean);
+  }
+
+  function escapeHtml(value = "") {
+    return value.replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+    })[char]);
+  }
+
+  function renderCards() {
+    const query = el("search").value.trim().toLowerCase();
+    const filtered = cards.filter(card =>
+      Object.values(card).flat().join(" ").toLowerCase().includes(query)
+    );
+
+    el("cardList").innerHTML = filtered.length
+      ? filtered.map(card => `
+        <article class="card">
+          <div class="spanish">${escapeHtml(card.spanish)}</div>
+          <div class="english">${escapeHtml(card.english)}</div>
+          ${card.literal ? `<div class="meta"><strong>Literal:</strong> ${escapeHtml(card.literal)}</div>` : ""}
+          ${card.rule ? `<div class="meta"><strong>Rule:</strong> ${escapeHtml(card.rule)}</div>` : ""}
+          ${card.example ? `<div class="meta"><strong>Example:</strong> ${escapeHtml(card.example)}</div>` : ""}
+          ${card.notes ? `<div class="meta"><strong>Note:</strong> ${escapeHtml(card.notes)}</div>` : ""}
+          <div>${(card.tags || []).map(tag => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}</div>
+          <div class="button-row">
+            <button class="secondary" onclick="editCard('${card.id}')">Edit</button>
+            <button class="danger" onclick="deleteCard('${card.id}')">Delete</button>
+          </div>
+        </article>
+      `).join("")
+      : `<p class="small">No matching cards yet.</p>`;
+  }
+
+  el("cardForm").addEventListener("submit", event => {
+    event.preventDefault();
+    const id = el("cardId").value || crypto.randomUUID();
+    const card = {
+      id,
+      spanish: el("spanish").value.trim(),
+      english: el("english").value.trim(),
+      literal: el("literal").value.trim(),
+      rule: el("rule").value.trim(),
+      example: el("example").value.trim(),
+      tags: normaliseTags(el("tags").value),
+      notes: el("notes").value.trim(),
+      updatedAt: new Date().toISOString()
+    };
+
+    const existingIndex = cards.findIndex(item => item.id === id);
+    if (existingIndex >= 0) cards[existingIndex] = card;
+    else cards.unshift(card);
+
+    saveCards();
+    clearForm();
+  });
+
+  function clearForm() {
+    el("cardForm").reset();
+    el("cardId").value = "";
+  }
+
+  window.editCard = id => {
+    const card = cards.find(item => item.id === id);
+    if (!card) return;
+    el("cardId").value = card.id;
+    el("spanish").value = card.spanish;
+    el("english").value = card.english;
+    el("literal").value = card.literal || "";
+    el("rule").value = card.rule || "";
+    el("example").value = card.example || "";
+    el("tags").value = (card.tags || []).join(", ");
+    el("notes").value = card.notes || "";
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  window.deleteCard = id => {
+    if (!confirm("Delete this card?")) return;
+    cards = cards.filter(item => item.id !== id);
+    saveCards();
+  };
+
+  el("clearForm").addEventListener("click", clearForm);
+  el("search").addEventListener("input", renderCards);
+
+  function renderQuiz() {
+    if (!cards.length) {
+      el("quizCard").innerHTML = "Add at least one card first.";
+      return;
+    }
+    quizIndex %= cards.length;
+    const card = cards[quizIndex];
+    el("quizCard").innerHTML = answerVisible
+      ? `<div><div class="spanish">${escapeHtml(card.spanish)}</div>
+           <p>${escapeHtml(card.english)}</p>
+           ${card.rule ? `<p class="meta"><strong>Rule:</strong> ${escapeHtml(card.rule)}</p>` : ""}
+           ${card.example ? `<p class="meta"><strong>Example:</strong> ${escapeHtml(card.example)}</p>` : ""}
+         </div>`
+      : `<div><div class="spanish">${escapeHtml(card.spanish)}</div>
+           <p class="small">Say the meaning and explain the structure.</p></div>`;
+  }
+
+  el("quizMode").addEventListener("click", () => {
+    el("quizSection").classList.remove("hidden");
+    answerVisible = false;
+    quizIndex = Math.floor(Math.random() * Math.max(cards.length, 1));
+    renderQuiz();
+    el("quizSection").scrollIntoView({ behavior: "smooth" });
+  });
+
+  el("showAnswer").addEventListener("click", () => {
+    answerVisible = true;
+    renderQuiz();
+  });
+
+  el("quizCard").addEventListener("click", () => {
+    answerVisible = !answerVisible;
+    renderQuiz();
+  });
+
+  el("nextCard").addEventListener("click", () => {
+    answerVisible = false;
+    quizIndex = (quizIndex + 1) % Math.max(cards.length, 1);
+    renderQuiz();
+  });
+
+  el("exitQuiz").addEventListener("click", () => {
+    el("quizSection").classList.add("hidden");
+  });
+
+  el("exportData").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(cards, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `spanish-phrase-bank-${new Date().toISOString().slice(0,10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+
+  el("importData").addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    try {
+      const imported = JSON.parse(await file.text());
+      if (!Array.isArray(imported)) throw new Error("The file is not a card list.");
+      cards = imported;
+      saveCards();
+      alert("Cards imported.");
+    } catch (error) {
+      alert(`Could not import file: ${error.message}`);
+    }
+    event.target.value = "";
+  });
+
+  el("deleteAll").addEventListener("click", () => {
+    if (!confirm("Delete every card stored in this browser?")) return;
+    cards = [];
+    saveCards();
+  });
+
+  if (!cards.length) {
+    cards = [{
+      id: crypto.randomUUID(),
+      spanish: "Llevo dos años aprendiendo español.",
+      english: "I have been learning Spanish for two years.",
+      literal: "I carry two years learning Spanish.",
+      rule: "llevar + period of time + gerund expresses how long an ongoing action has continued.",
+      example: "Llevamos una hora esperando.",
+      tags: ["llevar", "gerund", "duration", "foundations"],
+      notes: "Do not confuse llevo (I carry / I have been) with llevó (he or she took).",
+      updatedAt: new Date().toISOString()
+    }];
+    saveCards();
+  } else {
+    renderCards();
+  }
+</script>
+</body>
+</html>
